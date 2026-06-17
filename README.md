@@ -33,9 +33,11 @@ korea-reach doctor        # 채널별 상태 확인
 |------|--------|------|
 | `naver_search` | 네이버 검색 API | 블로그·뉴스·카페·지식iN·웹·쇼핑 통합검색 |
 
-네이버 검색을 켜려면 무료 키를 발급하세요:
+네이버 검색 키는 **사용자가 직접 발급**합니다(무료). Korea Reach는 키를 제공·자동발급하지 않습니다:
 ```bash
-# https://developers.naver.com/apps/#/register 에서 CLIENT_ID/SECRET 발급
+# 1) https://developers.naver.com/apps/#/register 에서 앱 등록 (사용 API: '검색')
+#    → Client ID / Client Secret 발급
+# 2) 발급받은 값을 저장
 korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 ```
 

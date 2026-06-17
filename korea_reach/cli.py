@@ -184,9 +184,9 @@ def _cmd_install(args):
         print()
         print(f"✅ 설치 완료! {ok}/{total} 개 채널 사용 가능.")
         print()
-        print("네이버 검색을 켜려면 무료 키를 발급받으세요:")
-        print("  https://developers.naver.com/apps/#/register")
-        print("  그 다음: korea-reach configure naver-keys \"CLIENT_ID CLIENT_SECRET\"")
+        print("네이버 검색을 켜려면 키를 직접 발급받으세요(무료, Korea Reach가 제공하지 않음):")
+        print("  1) https://developers.naver.com/apps/#/register 에서 앱 등록 (사용 API: '검색')")
+        print("  2) korea-reach configure naver-keys \"CLIENT_ID CLIENT_SECRET\"")
     else:
         print()
         print("Dry run 완료. 변경된 것은 없습니다.")
@@ -220,6 +220,7 @@ def _cmd_configure(args):
         parts = value.split()
         if len(parts) != 2:
             print("[X] CLIENT_ID와 CLIENT_SECRET 두 값이 필요합니다.")
+            print("   키는 직접 발급받으세요(무료): https://developers.naver.com/apps/#/register")
             print('   사용법: korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"')
             return
         config.set("naver_client_id", parts[0])

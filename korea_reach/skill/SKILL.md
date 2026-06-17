@@ -82,11 +82,13 @@ gh search repos "검색어" --sort stars --limit 10
 
 ## 네이버 통합검색 (무료 키 필요)
 
-먼저 `korea-reach doctor` 로 naver_search 가 `ok` 인지 확인하세요. 키가 없으면:
+먼저 `korea-reach doctor` 로 naver_search 가 `ok` 인지 확인하세요. 키가 없으면
+**사용자가 직접 발급**하도록 안내하세요(Korea Reach가 키를 제공하지 않음):
 ```bash
-# https://developers.naver.com/apps/#/register 에서 발급 후
-korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
+# 1) https://developers.naver.com/apps/#/register 에서 앱 등록 (사용 API: '검색')
+# 2) korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 ```
+> 에이전트는 키를 대신 발급할 수 없습니다. 사용자에게 위 링크로 발급을 요청하세요.
 
 설치된 라이브러리로 검색(가장 간단):
 ```bash

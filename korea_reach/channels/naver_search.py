@@ -46,9 +46,10 @@ class NaverSearchChannel(Channel):
         if not cid or not secret:
             self.active_backend = None
             return "off", (
-                "네이버 검색 API 키 미설정. 무료 발급:\n"
-                "  https://developers.naver.com/apps/#/register\n"
-                '  설정: korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"'
+                "네이버 검색 API 키 미설정 — 사용자가 직접 발급해야 합니다(무료):\n"
+                "  1) https://developers.naver.com/apps/#/register 에서 애플리케이션 등록\n"
+                "     (사용 API: '검색' 선택 → Client ID/Secret 발급)\n"
+                '  2) korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"'
             )
 
         # 기본은 키 존재만 확인 — doctor를 실행할 때마다 네이버 API 쿼터를

@@ -63,7 +63,11 @@ def _build_tasks(keyword, limit_per, config, cdp_url, naver_targets):
                     keyword, target=tg, display=limit_per, config=config)
             )
     else:
-        skipped["naver"] = "네이버 키 미설정 — korea-reach configure naver-keys 로 발급"
+        skipped["naver"] = (
+            "네이버 키 미설정 — 사용자가 직접 발급해야 합니다(무료): "
+            "https://developers.naver.com/apps/#/register 에서 애플리케이션 등록 후 "
+            '저장: korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"'
+        )
 
     # 클리앙 / 뽐뿌 / 디시 — 설정 불필요
     tasks["clien"] = lambda: get_channel("clien").search(keyword, limit=limit_per)
