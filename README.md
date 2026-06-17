@@ -77,6 +77,13 @@ korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 블라인드·쿠팡·당근마켓·네이버 카페는 인증/봇차단이 강해 이번 버전에서 제외했습니다.
 쿠키 기반 접근이 필요해 별도 설계가 필요합니다.
 
+## 크레딧 / 원본 출처
+
+이 프로젝트는 [**Agent Reach**](https://github.com/Panniantong/Agent-Reach)(© 2025 Agent Eyes, MIT)를
+참고·각색한 **파생 프로젝트**입니다. 핵심 아키텍처("능력 레이어", 채널/probe/doctor 구조)와
+일부 모듈(`probe.py`, `config.py`, `channels/base.py`, `doctor.py`)은 원본을 한국어로
+번역·각색했습니다. 원저작자에게 감사드립니다.
+
 ## 라이선스
 
-MIT. Agent Reach(MIT)의 아키텍처를 참고했습니다.
+MIT. 원본 Agent Reach(MIT)의 저작권 표시를 [`LICENSE`](LICENSE)에 보존했습니다.
