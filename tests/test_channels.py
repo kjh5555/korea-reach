@@ -37,6 +37,33 @@ def test_routing(url, expected):
     assert expected in matched, f"{url} → {matched}, 기대: {expected}"
 
 
+@pytest.mark.parametrize("desktop,mobile", [
+    # 일반 갤러리
+    ("https://gall.dcinside.com/board/view/?id=neostock&no=1414399",
+     "https://m.dcinside.com/board/neostock/1414399"),
+    # 마이너 갤러리
+    ("https://gall.dcinside.com/mgallery/board/view/?id=kospi&no=3942752",
+     "https://m.dcinside.com/board/kospi/3942752"),
+])
+def test_dcinside_mobile_url_conversion(desktop, mobile):
+    """데스크톱 게시글 URL이 올바른 모바일 형식으로 변환되어야 한다(회귀)."""
+    from korea_reach.channels.dcinside import DcinsideChannel
+    assert DcinsideChannel.to_mobile_url(desktop) == mobile
+
+
+def test_dcinside_search_url():
+    from korea_reach.channels.dcinside import DcinsideChannel
+    assert DcinsideChannel.search_url("푸드나무") == "https://search.dcinside.com/post/q/푸드나무"
+    assert "combine" in DcinsideChannel.search_url("푸드나무", posts_only=False)
+
+
+def test_dcinside_non_view_url_untouched():
+    """검색/목록 URL은 변환하지 않아야 한다."""
+    from korea_reach.channels.dcinside import DcinsideChannel
+    u = "https://search.dcinside.com/post/q/푸드나무"
+    assert DcinsideChannel.to_mobile_url(u) == u
+
+
 def test_web_is_fallback():
     """web 채널은 모든 URL을 처리하는 폴백이어야 한다."""
     web = get_channel("web")
