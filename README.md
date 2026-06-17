@@ -82,6 +82,33 @@ korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 - **중국 플랫폼**: Bilibili, 샤오훙슈, 쉐치우, 샤오위저우
 - **해외 SNS**: Twitter/X, Reddit, LinkedIn (한국 전용 방침)
 
+## 브라우저 세션 백엔드 (선택, 차단 사이트용)
+
+에펨코리아·더쿠처럼 데이터센터 IP(Jina)를 봇으로 보고 **보안 시스템/CAPTCHA**로
+막는 사이트는, **사용자 본인 Chrome 세션**에 CDP로 붙어 읽습니다. 탐지를 우회·무력화하는
+게 아니라, 사람이 직접 로그인·CAPTCHA를 통과한 실제 세션을 그대로 읽는 정공법입니다.
+
+설치:
+```bash
+pip install "korea-reach[browser]"
+playwright install chromium
+```
+
+사용 (1회): 평소 쓰는 Chrome을 원격 디버깅으로 띄우고, 막히던 사이트를 직접 한 번 열어 둡니다.
+```bash
+# macOS 예시
+/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \
+    --remote-debugging-port=9222 --user-data-dir="$HOME/.korea-reach/chrome"
+```
+그 다음 read에서 브라우저 백엔드를 지정:
+```python
+from korea_reach.channels import get_channel
+# backend: "jina"(기본) | "browser"(강제) | "auto"(차단 시 자동 승격)
+get_channel("community").read("https://www.fmkorea.com/12345", backend="browser")
+```
+> ⚠️ 사이트에 따라 본인 브라우저(비헤드리스·로그인·신뢰 IP)라도 차단이 강할 수 있습니다.
+> 가장 확실한 우회는 여전히 **네이버 검색**입니다.
+
 ## 향후 (Tier 3, 현재 제외)
 
 블라인드·쿠팡·당근마켓·네이버 카페는 인증/봇차단이 강해 이번 버전에서 제외했습니다.

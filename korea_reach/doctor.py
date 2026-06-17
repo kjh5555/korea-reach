@@ -107,6 +107,18 @@ def format_report(results: Dict[str, dict]) -> str:
             "에이전트에게 「XXX 설정해줘」라고 말하세요."
         )
 
+    # 브라우저 세션 백엔드(선택) 가용성 — 차단 사이트용
+    try:
+        from korea_reach.backends import browser_available
+        lines.append("")
+        if browser_available():
+            lines.append("[dim]브라우저 백엔드(Playwright): ✅ 설치됨 — 차단 사이트에 backend='browser' 사용 가능[/dim]")
+        else:
+            lines.append("[dim]브라우저 백엔드(Playwright): 미설치(선택) — 에펨/더쿠 등 차단 사이트가 필요하면 "
+                         "pip install \"korea-reach[browser]\"[/dim]")
+    except Exception:
+        pass
+
     # 보안 점검: 설정 파일 권한 (Unix 한정)
     import stat
     import sys

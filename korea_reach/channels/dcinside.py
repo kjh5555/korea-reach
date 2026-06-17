@@ -70,19 +70,31 @@ class DcinsideChannel(Channel):
         kind = "post" if posts_only else "combine"
         return f"https://search.dcinside.com/{kind}/q/{query}"
 
-    def read(self, url: str) -> str:
-        """디시 페이지를 Jina Reader로 읽어 Markdown을 반환합니다.
+    def read(self, url: str, backend: str = "auto", cdp_url: str = None) -> str:
+        """디시 페이지를 읽어 텍스트를 반환합니다.
 
-        게시글 본문이 안티봇/JS 렌더링으로 비어 오면 DcinsideEmptyError를
-        던져, 호출자가 빈 결과를 성공으로 오인하지 않게 합니다.
+        backend:
+          "jina"    — Jina Reader만 사용
+          "browser" — 사용자 Chrome(CDP)만 사용
+          "auto"    — Jina 먼저, 본문이 비면 브라우저가 가능할 때 에스컬레이션;
+                      그래도 안 되면 DcinsideEmptyError.
         """
+        if backend == "browser":
+            from korea_reach.backends import read_via_browser
+            # 데스크톱 URL이 JS 렌더링이라 모바일 형식이 가벼움.
+            return read_via_browser(self.to_mobile_url(url), cdp_url=cdp_url)
+
         target = self.to_mobile_url(url)
         md = read_via_jina(target)
-        # 게시글(view) 요청인데 응답이 비거나 404 안내면 명시적 실패 처리.
-        if _VIEW_RE.search(url) or "/board/" in target:
-            if "페이지를 찾을 수 없습니다" in md or len(md.strip()) < 200:
-                raise DcinsideEmptyError(
-                    f"디시 게시글 본문을 가져오지 못했습니다(안티봇/삭제 추정): {url}\n"
-                    "검색 결과의 링크를 직접 열어 확인하세요."
-                )
+        is_view = _VIEW_RE.search(url) or "/board/" in target
+        if is_view and ("페이지를 찾을 수 없습니다" in md or len(md.strip()) < 200):
+            # auto: 사용자 브라우저로 한 번 더 시도
+            if backend == "auto":
+                from korea_reach.backends import browser_available, read_via_browser
+                if browser_available():
+                    return read_via_browser(target, cdp_url=cdp_url)
+            raise DcinsideEmptyError(
+                f"디시 게시글 본문을 가져오지 못했습니다(안티봇/삭제 추정): {url}\n"
+                "사용자 Chrome 연동(backend='browser') 또는 링크 직접 열기를 시도하세요."
+            )
         return md

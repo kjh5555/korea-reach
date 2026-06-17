@@ -12,7 +12,7 @@
 
 import re
 
-from korea_reach.utils.jina import read_via_jina
+from korea_reach.utils.jina import looks_blocked, read_via_jina
 
 from .base import Channel
 
@@ -56,9 +56,24 @@ class CommunityChannel(Channel):
         self.active_backend = self.backends[0]
         return "ok", "읽기: 4사이트 / 검색: 뽐뿌만 지원 (Jina, 차단 시 실패 가능)"
 
-    def read(self, url: str) -> str:
-        """커뮤니티 페이지를 Jina Reader로 읽어 Markdown을 반환합니다."""
-        return read_via_jina(url)
+    def read(self, url: str, backend: str = "auto", cdp_url: str = None) -> str:
+        """커뮤니티 페이지를 읽어 텍스트를 반환합니다.
+
+        backend:
+          "jina"    — Jina Reader만 사용
+          "browser" — 사용자 Chrome(CDP)만 사용 (에펨·더쿠 등 차단 사이트용)
+          "auto"    — Jina 먼저, 차단으로 보이고 브라우저가 가능하면 에스컬레이션
+        """
+        if backend == "browser":
+            from korea_reach.backends import read_via_browser
+            return read_via_browser(url, cdp_url=cdp_url)
+
+        md = read_via_jina(url)
+        if backend == "auto" and looks_blocked(md):
+            from korea_reach.backends import browser_available, read_via_browser
+            if browser_available():
+                return read_via_browser(url, cdp_url=cdp_url)
+        return md
 
     @staticmethod
     def search_url(query: str, site: str = "ppomppu") -> str:

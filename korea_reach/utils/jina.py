@@ -67,6 +67,26 @@ def build_jina_url(url: str) -> str:
     return f"https://r.jina.ai/{encoded}"
 
 
+#: Jina 응답이 봇 차단/빈 페이지임을 시사하는 표지들.
+_BLOCKED_MARKERS = (
+    "보안 시스템",            # 에펨코리아 등
+    "CAPTCHA",
+    "returned error 430",     # 봇 차단 비표준 코드
+    "페이지를 찾을 수 없습니다",  # 404/삭제
+)
+
+
+def looks_blocked(md: str) -> bool:
+    """Jina가 가져온 Markdown이 차단/빈 응답으로 보이는지 판정합니다.
+
+    너무 짧거나(본문 없음) 알려진 차단 표지가 있으면 True.
+    browser 백엔드로 에스컬레이션할지 결정하는 데 씁니다.
+    """
+    if len(md.strip()) < 200:
+        return True
+    return any(m in md for m in _BLOCKED_MARKERS)
+
+
 def read_via_jina(url: str, timeout: int = 30) -> str:
     """검증된 http(s) URL을 Jina Reader로 읽어 Markdown 전문을 반환합니다."""
     jina_url = build_jina_url(url)
