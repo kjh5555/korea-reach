@@ -42,10 +42,20 @@ korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 ### Tier 2 — 스크래핑 / 베스트에포트
 | 채널 | 백엔드 | 설명 |
 |------|--------|------|
-| `dcinside` | Jina Reader | 디시인사이드 (모바일 페이지) |
-| `community` | Jina Reader | 더쿠·에펨코리아·인벤·뽐뿌 |
+| `dcinside` | Jina Reader | 디시인사이드 (통합검색 + 글 읽기) |
+| `community` | Jina Reader | 더쿠·에펨코리아·인벤·뽐뿌 (읽기) + 뽐뿌 검색 |
 
 > ⚠️ Tier 2는 사이트 봇 차단에 따라 실패할 수 있습니다. `doctor`가 가용성을 표시합니다.
+
+### 키워드 검색 가능 채널 정리
+| 채널 | 검색 메서드 | 비고 |
+|------|------------|------|
+| `naver_search` | `.search(q, target=...)` | 블로그·뉴스·카페·지식iN·웹·쇼핑 (무료 키) |
+| `clien` | `.search(q)` | 통합검색, 서버 렌더링 ✅ |
+| `community` | `.search(q, site="ppomppu")` | 뽐뿌만 지원. 에펨·더쿠·인벤은 차단 |
+| `dcinside` | `.search_url(q)` + `read()` | 통합검색, 베스트에포트 |
+| `github` | `gh search ...` | 상위 도구 |
+| `youtube` | `yt-dlp "ytsearch10:q"` | 상위 도구 |
 
 ## 명령어
 

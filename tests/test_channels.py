@@ -64,6 +64,35 @@ def test_dcinside_non_view_url_untouched():
     assert DcinsideChannel.to_mobile_url(u) == u
 
 
+def test_clien_search_url():
+    from korea_reach.channels.clien import ClienChannel
+    u = ClienChannel.search_url("아이폰")
+    assert u.startswith("https://www.clien.net/service/search?q=아이폰")
+
+
+def test_community_search_url_ppomppu():
+    from korea_reach.channels.community import CommunityChannel
+    u = CommunityChannel.search_url("아이폰", site="ppomppu")
+    assert "ppomppu.co.kr/search_bbs.php" in u and "아이폰" in u
+
+
+@pytest.mark.parametrize("site", ["theqoo", "fmkorea", "inven"])
+def test_community_search_blocked_sites_raise(site):
+    """차단 사이트 검색은 명확한 예외를 던져야 한다."""
+    from korea_reach.channels.community import (
+        CommunityChannel,
+        CommunitySearchUnsupported,
+    )
+    with pytest.raises(CommunitySearchUnsupported):
+        CommunityChannel.search_url("아이폰", site=site)
+
+
+def test_community_search_unknown_site_raises():
+    from korea_reach.channels.community import CommunityChannel
+    with pytest.raises(ValueError):
+        CommunityChannel.search_url("아이폰", site="nonexistent")
+
+
 def test_web_is_fallback():
     """web 채널은 모든 URL을 처리하는 폴백이어야 한다."""
     web = get_channel("web")

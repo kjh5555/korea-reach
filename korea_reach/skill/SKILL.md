@@ -108,6 +108,35 @@ curl -s "https://openapi.naver.com/v1/search/blog.json?query=검색어&display=1
   -H "X-Naver-Client-Secret: $CLIENT_SECRET"
 ```
 
+## 커뮤니티 키워드 검색 (라이브러리)
+
+```bash
+# 클리앙 통합검색 (서버 렌더링, 안정적)
+python3 -c "
+from korea_reach.channels import get_channel
+import json
+print(json.dumps(get_channel('clien').search('검색어', limit=10), ensure_ascii=False, indent=2))
+"
+
+# 뽐뿌 검색 (community 채널, 뽐뿌만 지원)
+python3 -c "
+from korea_reach.channels import get_channel
+import json
+print(json.dumps(get_channel('community').search('검색어', site='ppomppu', limit=10), ensure_ascii=False, indent=2))
+"
+
+# 디시인사이드 통합검색 (베스트에포트)
+python3 -c "
+from korea_reach.channels.dcinside import DcinsideChannel
+from korea_reach.channels import get_channel
+print(get_channel('web').read(DcinsideChannel.search_url('검색어')))
+"
+```
+
+각 메서드는 `[{title, url, board}]` 목록을 반환합니다. **에펨코리아·더쿠·인벤
+검색은 JS 렌더링/봇 차단으로 지원하지 않습니다** — 이들은 글 URL 직접 읽기만
+되거나, 네이버 검색으로 우회하세요.
+
 ## 환경 점검
 
 ```bash
