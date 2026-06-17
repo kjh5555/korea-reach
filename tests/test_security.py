@@ -7,7 +7,7 @@ import sys
 import pytest
 
 from korea_reach.config import Config
-from korea_reach.utils.jina import normalize_url
+from korea_reach.utils.jina import build_jina_url, normalize_url
 
 # ── L3: URL 스킴 allowlist ──────────────────────────────
 
@@ -37,6 +37,23 @@ def test_normalize_url_scheme_case_insensitive():
     # FILE:// 처럼 대문자 스킴도 거부되어야 한다.
     with pytest.raises(ValueError):
         normalize_url("FILE:///etc/passwd")
+
+
+def test_build_jina_url_encodes_korean():
+    """한글 URL은 percent-encoding되어 ASCII-안전해야 한다(urllib 호환).
+
+    회귀: 한글 경로 URL이 urllib에서 UnicodeEncodeError로 깨지던 버그.
+    """
+    out = build_jina_url("https://ko.wikipedia.org/wiki/대한민국")
+    out.encode("ascii")  # 비ASCII가 남아 있으면 여기서 예외
+    assert "%EB" in out  # '대' UTF-8 첫 바이트
+    assert out.startswith("https://r.jina.ai/https://ko.wikipedia.org/wiki/")
+
+
+def test_build_jina_url_preserves_structure():
+    """쿼리스트링·슬래시 등 URL 구조 문자는 보존되어야 한다."""
+    out = build_jina_url("https://m.blog.naver.com/id/123?from=rss")
+    assert out == "https://r.jina.ai/https://m.blog.naver.com/id/123?from=rss"
 
 
 # ── L1/L2: config 파일·디렉터리 권한 ────────────────────

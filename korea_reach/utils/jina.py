@@ -50,10 +50,26 @@ def normalize_url(url: str) -> str:
     return candidate
 
 
+#: percent-encoding 시 보존할 URL 예약문자(구조를 깨지 않기 위함). 비ASCII만 %XX로.
+_URI_SAFE = ":/?#[]@!$&'()*+,;=%~"
+
+
+def build_jina_url(url: str) -> str:
+    """검증된 대상 URL을 ASCII-안전한 Jina Reader URL로 변환합니다.
+
+    한글 등 비ASCII가 들어간 URL(예: .../wiki/대한민국)은 urllib가
+    ASCII로 인코딩하지 못해 UnicodeEncodeError를 냅니다. 대상 URL을
+    IRI→URI(percent-encoding)로 바꿔 ASCII-안전하게 만듭니다. 이미
+    인코딩된 %XX는 보존됩니다.
+    """
+    safe_url = normalize_url(url)
+    encoded = urllib.parse.quote(safe_url, safe=_URI_SAFE)
+    return f"https://r.jina.ai/{encoded}"
+
+
 def read_via_jina(url: str, timeout: int = 30) -> str:
     """검증된 http(s) URL을 Jina Reader로 읽어 Markdown 전문을 반환합니다."""
-    safe_url = normalize_url(url)
-    jina_url = f"https://r.jina.ai/{safe_url}"
+    jina_url = build_jina_url(url)
     req = urllib.request.Request(
         jina_url, headers={"User-Agent": _UA, "Accept": "text/plain"}
     )
