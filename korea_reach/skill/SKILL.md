@@ -133,9 +133,35 @@ print(get_channel('web').read(DcinsideChannel.search_url('검색어')))
 "
 ```
 
-각 메서드는 `[{title, url, board}]` 목록을 반환합니다. **에펨코리아·더쿠·인벤
-검색은 JS 렌더링/봇 차단으로 지원하지 않습니다** — 이들은 글 URL 직접 읽기만
+각 메서드는 `[{title, url, board}]` 목록을 반환합니다. **더쿠·인벤
+검색은 JS 렌더링/봇 차단으로 지원하지 않습니다** — 글 URL 직접 읽기만
 되거나, 네이버 검색으로 우회하세요.
+
+## 에펨코리아 (사용자 Chrome 세션 필요)
+
+에펨은 데이터센터 IP를 보안시스템/CAPTCHA로 막으므로, **사용자 본인 Chrome**에
+붙어 접근합니다. 먼저 `korea-reach doctor`로 `fmkorea`가 `ok`인지 확인하세요.
+`off`면 사용자에게 Chrome을 원격 디버깅으로 띄워 달라고 안내하세요:
+
+```bash
+pip install "korea-reach[browser]"
+open -na "Google Chrome" --args \
+    --remote-debugging-port=9222 --user-data-dir="$HOME/.korea-reach/chrome"
+```
+
+그 다음 검색→읽기 (둘 다 로그인 불필요):
+```python
+python3 -c "
+from korea_reach.channels import get_channel
+import json
+fm = get_channel('fmkorea')
+res = fm.search('검색어', limit=10)            # Google site:fmkorea.com로 글 발견
+print(json.dumps(res, ensure_ascii=False, indent=2))
+print(fm.read(res[0]['url']))                   # 본인 세션으로 본문 추출
+"
+```
+> 에펨 내부 검색창은 로그인 필요 → Google site-search로 우회합니다. 탐지를 속이는
+> 게 아니라 사람이 통과한 실제 세션을 읽는 방식입니다.
 
 ## 환경 점검
 

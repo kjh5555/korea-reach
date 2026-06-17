@@ -44,6 +44,7 @@ korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 |------|--------|------|
 | `dcinside` | Jina Reader | 디시인사이드 (통합검색 + 글 읽기) |
 | `community` | Jina Reader | 더쿠·에펨코리아·인벤·뽐뿌 (읽기) + 뽐뿌 검색 |
+| `fmkorea` | 사용자 Chrome (CDP) | 에펨코리아 — Jina 차단, 본인 세션으로 검색/읽기 ([아래](#브라우저-세션-백엔드-선택-차단-사이트용)) |
 
 > ⚠️ Tier 2는 사이트 봇 차단에 따라 실패할 수 있습니다. `doctor`가 가용성을 표시합니다.
 
@@ -52,8 +53,9 @@ korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 |------|------------|------|
 | `naver_search` | `.search(q, target=...)` | 블로그·뉴스·카페·지식iN·웹·쇼핑 (무료 키) |
 | `clien` | `.search(q)` | 통합검색, 서버 렌더링 ✅ |
-| `community` | `.search(q, site="ppomppu")` | 뽐뿌만 지원. 에펨·더쿠·인벤은 차단 |
+| `community` | `.search(q, site="ppomppu")` | 뽐뿌만 지원. 더쿠·인벤은 차단 |
 | `dcinside` | `.search_url(q)` + `read()` | 통합검색, 베스트에포트 |
+| `fmkorea` | `.search(q)` | Google `site:fmkorea.com`로 발견 → 세션으로 읽기 (Chrome 필요) |
 | `github` | `gh search ...` | 상위 도구 |
 | `youtube` | `yt-dlp "ytsearch10:q"` | 상위 도구 |
 
@@ -84,30 +86,50 @@ korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 
 ## 브라우저 세션 백엔드 (선택, 차단 사이트용)
 
-에펨코리아·더쿠처럼 데이터센터 IP(Jina)를 봇으로 보고 **보안 시스템/CAPTCHA**로
+에펨코리아처럼 데이터센터 IP(Jina)를 봇으로 보고 **보안 시스템/CAPTCHA**로
 막는 사이트는, **사용자 본인 Chrome 세션**에 CDP로 붙어 읽습니다. 탐지를 우회·무력화하는
 게 아니라, 사람이 직접 로그인·CAPTCHA를 통과한 실제 세션을 그대로 읽는 정공법입니다.
 
-설치:
+> **왜 raw CDP인가:** playwright의 `connect_over_cdp`는 사용자가 직접 띄운
+> 실제 Chrome에는 붙지 못합니다("Browser context management is not supported").
+> 그래서 페이지 레벨 CDP를 직접 사용합니다(`websocket-client`). playwright는
+> 사용자 Chrome이 없을 때의 폴백용입니다.
+
+### 1) 설치
 ```bash
-pip install "korea-reach[browser]"
-playwright install chromium
+pip install "korea-reach[browser]"   # websocket-client (+ 폴백용 playwright)
 ```
 
-사용 (1회): 평소 쓰는 Chrome을 원격 디버깅으로 띄우고, 막히던 사이트를 직접 한 번 열어 둡니다.
+### 2) 본인 Chrome을 원격 디버깅으로 실행 (1회)
+평소 프로필과 충돌하지 않도록 **별도 user-data-dir**로 띄웁니다(Chrome 136+는
+기본 프로필의 원격 디버깅을 막음). 차단되던 사이트는 그 창에서 직접 한 번 열어
+로그인/CAPTCHA를 통과해 둡니다.
 ```bash
-# macOS 예시
-/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \
+# macOS — 별도 창이 하나 뜹니다(평소 Chrome은 그대로 둬도 됨)
+open -na "Google Chrome" --args \
     --remote-debugging-port=9222 --user-data-dir="$HOME/.korea-reach/chrome"
 ```
-그 다음 read에서 브라우저 백엔드를 지정:
+
+### 3) 검색·읽기 (에펨 예시)
 ```python
 from korea_reach.channels import get_channel
+fm = get_channel("fmkorea")
+
+# 키워드 검색: Google site:fmkorea.com로 글 발견 (로그인 불필요)
+results = fm.search("아이폰", limit=10)   # [{title, url}]
+
+# 글 읽기: 본인 세션으로 본문만 깔끔히 추출 (로그인 불필요)
+print(fm.read(results[0]["url"]))
+```
+
+다른 채널도 `read(..., backend=...)`로 브라우저 백엔드를 쓸 수 있습니다:
+```python
 # backend: "jina"(기본) | "browser"(강제) | "auto"(차단 시 자동 승격)
 get_channel("community").read("https://www.fmkorea.com/12345", backend="browser")
 ```
-> ⚠️ 사이트에 따라 본인 브라우저(비헤드리스·로그인·신뢰 IP)라도 차단이 강할 수 있습니다.
-> 가장 확실한 우회는 여전히 **네이버 검색**입니다.
+
+> ⚠️ 에펨 **내부 키워드 검색**은 로그인이 필요해, 대신 Google site-search로 우회합니다.
+> 개별 글 읽기는 로그인 없이 됩니다. 보안상 자리를 비울 때는 원격 디버깅 Chrome을 닫으세요.
 
 ## 향후 (Tier 3, 현재 제외)
 
