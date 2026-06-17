@@ -8,6 +8,7 @@ from .clien import ClienChannel
 from .community import CommunityChannel
 from .dcinside import DcinsideChannel
 from .devblog import DevBlogChannel
+from .fmkorea import FmkoreaChannel
 from .github import GitHubChannel
 from .naver_blog import NaverBlogChannel
 from .naver_search import NaverSearchChannel
@@ -31,6 +32,7 @@ ALL_CHANNELS: List[Channel] = [
     # Tier 2 — 스크래핑 / 베스트에포트
     DcinsideChannel(),
     CommunityChannel(),
+    FmkoreaChannel(),
 ]
 
 

@@ -35,11 +35,14 @@ class BrowserUnavailable(RuntimeError):
 
 
 def browser_available() -> bool:
-    """playwright가 import 가능한지(설치 여부)만 가볍게 확인합니다.
+    """브라우저 세션 백엔드를 쓸 수 있는지 확인합니다.
 
-    실제 CDP 연결은 read_via_browser 호출 시점에 시도합니다(여기서
-    네트워크를 타지 않음 — doctor가 매번 무겁게 붙지 않도록).
+    우선순위: 사용자 Chrome(raw CDP)이 떠 있으면 그걸 씁니다(실제 사용자
+    세션 — 검증된 경로). 없으면 playwright 설치 여부로 폴백 판정.
     """
+    from .cdp import cdp_available
+    if cdp_available():
+        return True
     try:
         import playwright  # noqa: F401
         return True
@@ -65,13 +68,22 @@ def read_via_browser(
     safe_url = normalize_url(url)  # http(s)만 허용 (file:// 등 차단)
     cdp = cdp_url or DEFAULT_CDP_URL
 
+    # 1순위: 사용자 Chrome(raw CDP). 실제 사용자 세션이라 가장 잘 통하고
+    # playwright connect_over_cdp의 호환 문제도 없음(검증된 경로).
+    from .cdp import cdp_available, read_via_cdp
+    if cdp_available(cdp):
+        return read_via_cdp(url, cdp_url=cdp)
+
+    # 2순위: playwright(자체 실행/연결). 사용자 Chrome이 없을 때만.
     try:
         from playwright.sync_api import TimeoutError as PWTimeout
         from playwright.sync_api import sync_playwright
     except Exception as e:
         raise BrowserUnavailable(
-            "playwright 미설치. 설치: pip install \"korea-reach[browser]\" "
-            "&& playwright install chromium"
+            "사용자 Chrome(CDP)도 없고 playwright도 없습니다. 둘 중 하나:\n"
+            "  A) Chrome을 원격 디버깅으로 실행: "
+            "chrome --remote-debugging-port=9222 --user-data-dir=\"$HOME/.korea-reach/chrome\"\n"
+            "  B) pip install \"korea-reach[browser]\""
         ) from e
 
     try:

@@ -38,7 +38,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-browser = ["playwright>=1.40"]
+# 사용자 Chrome(raw CDP) 연동에는 websocket-client만 필요. playwright는
+# 사용자 Chrome이 없을 때의 폴백용(선택).
+browser = ["websocket-client>=1.6", "playwright>=1.40"]
 dev = [
     "pytest>=8.0",
     "ruff>=0.8",
