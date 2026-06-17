@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+"""채널 계약 + 라우팅 기본 검증."""
+
+import pytest
+
+from korea_reach.channels import ALL_CHANNELS, get_all_channels, get_channel
+from korea_reach.config import Config
+
+
+def test_all_channels_have_required_attrs():
+    """모든 채널이 name/description/tier/can_handle 계약을 만족해야 한다."""
+    for ch in ALL_CHANNELS:
+        assert ch.name, f"채널에 name 없음: {ch}"
+        assert ch.description, f"{ch.name}: description 없음"
+        assert ch.tier in (0, 1, 2), f"{ch.name}: tier 비정상 {ch.tier}"
+        assert hasattr(ch, "can_handle")
+
+
+def test_channel_names_unique():
+    names = [ch.name for ch in ALL_CHANNELS]
+    assert len(names) == len(set(names)), "채널 name 중복"
+
+
+@pytest.mark.parametrize("url,expected", [
+    ("https://blog.naver.com/somebody/12345", "naver_blog"),
+    ("https://velog.io/@dev/post", "devblog"),
+    ("https://www.clien.net/service/board/news", "clien"),
+    ("https://gall.dcinside.com/board/lists?id=programming", "dcinside"),
+    ("https://www.fmkorea.com/12345", "community"),
+    ("https://github.com/torvalds/linux", "github"),
+    ("https://www.youtube.com/watch?v=abc", "youtube"),
+])
+def test_routing(url, expected):
+    """URL이 의도한 채널에 라우팅되어야 한다 (web 폴백 제외)."""
+    matched = [ch.name for ch in ALL_CHANNELS
+               if ch.name != "web" and ch.can_handle(url)]
+    assert expected in matched, f"{url} → {matched}, 기대: {expected}"
+
+
+def test_web_is_fallback():
+    """web 채널은 모든 URL을 처리하는 폴백이어야 한다."""
+    web = get_channel("web")
+    assert web.can_handle("https://anything.example.com")
+
+
+def test_doctor_runs(tmp_path):
+    """doctor가 모든 채널을 예외 없이 점검하고 결과를 반환해야 한다."""
+    from korea_reach.doctor import check_all, format_report
+    config = Config(config_path=tmp_path / "config.yaml")
+    results = check_all(config)
+    assert len(results) == len(get_all_channels())
+    for name, r in results.items():
+        assert r["status"] in ("ok", "warn", "off", "error")
+    # 리포트 렌더링도 깨지지 않아야 함
+    assert "Korea Reach" in format_report(results)
+
+
+def test_naver_search_off_without_keys(tmp_path):
+    """키 없으면 naver_search는 off 상태여야 한다."""
+    config = Config(config_path=tmp_path / "config.yaml")
+    status, msg = get_channel("naver_search").check(config)
+    assert status == "off"
+
+
+def test_naver_search_ok_with_keys_no_network(tmp_path, monkeypatch):
+    """키가 있으면 네트워크 호출 없이 ok 여야 한다(쿼터 미소모).
+
+    search()가 호출되면 즉시 실패시켜, check()가 네트워크를 타지 않음을 증명.
+    """
+    from korea_reach.channels.naver_search import NaverSearchChannel
+
+    config = Config(config_path=tmp_path / "config.yaml")
+    config.set("naver_client_id", "id")
+    config.set("naver_client_secret", "secret")
+
+    ch = NaverSearchChannel()
+
+    def _boom(*a, **k):
+        raise AssertionError("check()가 네트워크(search)를 호출하면 안 된다")
+
+    monkeypatch.setattr(ch, "search", _boom)
+    status, msg = ch.check(config)
+    assert status == "ok"
+
+
+def test_naver_search_verify_opt_in_calls_search(tmp_path, monkeypatch):
+    """naver_verify_on_doctor=true 면 실검증(search)을 호출해야 한다."""
+    from korea_reach.channels.naver_search import NaverSearchChannel
+
+    config = Config(config_path=tmp_path / "config.yaml")
+    config.set("naver_client_id", "id")
+    config.set("naver_client_secret", "secret")
+    config.set("naver_verify_on_doctor", True)
+
+    ch = NaverSearchChannel()
+    called = {"n": 0}
+
+    def _fake_search(*a, **k):
+        called["n"] += 1
+        return {"items": []}
+
+    monkeypatch.setattr(ch, "search", _fake_search)
+    status, msg = ch.check(config)
+    assert status == "ok"
+    assert called["n"] == 1

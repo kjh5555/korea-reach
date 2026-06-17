@@ -1,0 +1,82 @@
+# Korea Reach
+
+> AI 에이전트(Claude Code, Cursor 등)에게 **한국 인터넷을 읽는 눈**을 달아줍니다.
+> [Agent Reach](https://github.com/Panniantong/Agent-Reach)의 설계를 참고해 한국 플랫폼 중심으로 재구성한 프로젝트입니다.
+
+Korea Reach는 콘텐츠를 직접 가져오지 않습니다. 플랫폼별 상위 도구(yt-dlp, gh CLI,
+네이버 검색 API, Jina Reader)의 **선택·설치·진단·라우팅**만 담당하는 "능력 레이어"입니다.
+설치 후 에이전트는 상위 도구를 직접 호출합니다.
+
+## 빠른 시작
+
+```bash
+pip install -e .
+korea-reach install       # 시스템 의존성 설치 + 채널 진단
+korea-reach doctor        # 채널별 상태 확인
+```
+
+## 채널 구성
+
+### Tier 0 — 설치 즉시 사용 (zero-config)
+| 채널 | 백엔드 | 설명 |
+|------|--------|------|
+| `web` | Jina Reader | 임의의 웹페이지 (폴백) |
+| `youtube` | yt-dlp | 한국 채널 자막/검색 |
+| `github` | gh CLI | 저장소·코드·이슈·PR |
+| `rss` | feedparser | 범용 RSS/Atom |
+| `naver_blog` | RSS + Jina | 네이버 블로그 |
+| `devblog` | RSS + Jina | velog·티스토리·브런치 |
+| `clien` | RSS + Jina | 클리앙 |
+
+### Tier 1 — 무료 키 필요
+| 채널 | 백엔드 | 설명 |
+|------|--------|------|
+| `naver_search` | 네이버 검색 API | 블로그·뉴스·카페·지식iN·웹·쇼핑 통합검색 |
+
+네이버 검색을 켜려면 무료 키를 발급하세요:
+```bash
+# https://developers.naver.com/apps/#/register 에서 CLIENT_ID/SECRET 발급
+korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
+```
+
+### Tier 2 — 스크래핑 / 베스트에포트
+| 채널 | 백엔드 | 설명 |
+|------|--------|------|
+| `dcinside` | Jina Reader | 디시인사이드 (모바일 페이지) |
+| `community` | Jina Reader | 더쿠·에펨코리아·인벤·뽐뿌 |
+
+> ⚠️ Tier 2는 사이트 봇 차단에 따라 실패할 수 있습니다. `doctor`가 가용성을 표시합니다.
+
+## 명령어
+
+| 명령 | 설명 |
+|------|------|
+| `korea-reach install` | 시스템 의존성 설치 + 진단 |
+| `korea-reach doctor` | 채널 상태 점검 (`--json` 지원) |
+| `korea-reach configure <key> <value>` | 키 저장 (`naver-keys`, `github-token`, `proxy`) |
+| `korea-reach skill --install` | 에이전트 스킬(SKILL.md)을 `~/.claude/skills/` 등에 설치 |
+| `korea-reach uninstall` | 설정·토큰 제거 |
+
+> 참고: `doctor`는 기본적으로 네이버 검색 키의 **존재만** 확인합니다(쿼터 미소모).
+> 매번 실제 호출로 키 유효성까지 검증하려면 `~/.korea-reach/config.yaml`에
+> `naver_verify_on_doctor: true`를 추가하세요.
+
+## 설정·보안
+
+- 자격증명은 로컬 `~/.korea-reach/config.yaml` 에 **권한 600**으로 저장됩니다.
+- 작업 디렉터리에는 토큰을 저장하지 않습니다.
+
+## 제외된 것
+
+원본 Agent Reach 대비 다음을 걷어냈습니다:
+- **중국 플랫폼**: Bilibili, 샤오훙슈, 쉐치우, 샤오위저우
+- **해외 SNS**: Twitter/X, Reddit, LinkedIn (한국 전용 방침)
+
+## 향후 (Tier 3, 현재 제외)
+
+블라인드·쿠팡·당근마켓·네이버 카페는 인증/봇차단이 강해 이번 버전에서 제외했습니다.
+쿠키 기반 접근이 필요해 별도 설계가 필요합니다.
+
+## 라이선스
+
+MIT. Agent Reach(MIT)의 아키텍처를 참고했습니다.

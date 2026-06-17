@@ -1,0 +1,17 @@
+# 참고용으로 클론한 원본 (저장소에 포함하지 않음)
+_ref_agent_reach/
+
+# 도구/플러그인 상태
+.omc/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
