@@ -59,12 +59,31 @@ korea-reach configure naver-keys "CLIENT_ID CLIENT_SECRET"
 | `github` | `gh search ...` | 상위 도구 |
 | `youtube` | `yt-dlp "ytsearch10:q"` | 상위 도구 |
 
+### 통합검색 — 키워드 하나로 전부
+
+`search_all()`은 검색 가능한 모든 채널을 **병렬로** 조회해 한 번에 모읍니다.
+사용 불가한 출처(네이버 키 없음·에펨 Chrome 없음)는 `skipped`에 사유와 함께 표시됩니다.
+
+```bash
+korea-reach search "제주 맛집"                 # 전체
+korea-reach search "갤럭시" --limit 3          # 출처별 3건
+korea-reach search "아이폰" --source clien --source dcinside   # 특정 출처만
+korea-reach search "에펨" --json               # JSON
+```
+```python
+from korea_reach.search import search_all, flatten
+rep = search_all("제주 맛집", limit_per=5)   # {results, skipped, errors}
+for r in flatten(rep):
+    print(r["source"], r["title"], r["url"])
+```
+
 ## 명령어
 
 | 명령 | 설명 |
 |------|------|
 | `korea-reach install` | 시스템 의존성 설치 + 진단 |
 | `korea-reach doctor` | 채널 상태 점검 (`--json` 지원) |
+| `korea-reach search "<키워드>"` | 모든 채널 통합검색 (`--limit`, `--source`, `--json`) |
 | `korea-reach configure <key> <value>` | 키 저장 (`naver-keys`, `github-token`, `proxy`) |
 | `korea-reach skill --install` | 에이전트 스킬(SKILL.md)을 `~/.claude/skills/` 등에 설치 |
 | `korea-reach uninstall` | 설정·토큰 제거 |

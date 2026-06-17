@@ -58,6 +58,14 @@ def main():
     p_doctor.add_argument("--json", action="store_true",
                           help="텍스트 리포트 대신 기계가 읽는 JSON 출력")
 
+    # ── search ──
+    p_search = sub.add_parser("search", help="키워드로 모든 채널 통합검색")
+    p_search.add_argument("keyword", help="검색할 키워드")
+    p_search.add_argument("--limit", type=int, default=5, help="출처별 결과 수 (기본 5)")
+    p_search.add_argument("--source", action="append", default=None,
+                          help="특정 출처만 (반복 가능: --source clien --source dcinside)")
+    p_search.add_argument("--json", action="store_true", help="JSON 출력")
+
     # ── uninstall ──
     p_uninstall = sub.add_parser("uninstall", help="Korea Reach 설정과 토큰 제거")
     p_uninstall.add_argument("--dry-run", action="store_true",
@@ -84,6 +92,8 @@ def main():
         print(f"Korea Reach v{__version__}")
     elif args.command == "doctor":
         _cmd_doctor(args)
+    elif args.command == "search":
+        _cmd_search(args)
     elif args.command == "install":
         _cmd_install(args)
     elif args.command == "configure":
@@ -216,6 +226,39 @@ def _cmd_configure(args):
         config.set("naver_client_secret", parts[1])
         print("✅ 네이버 검색 API 키 저장됨!")
         print("   확인: korea-reach doctor")
+
+
+def _cmd_search(args):
+    """키워드로 모든 채널을 통합검색해 출처별로 출력합니다."""
+    from korea_reach.search import search_all
+
+    report = search_all(args.keyword, limit_per=args.limit, sources=args.source)
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+
+    try:
+        from rich import print as rprint
+    except ImportError:
+        rprint = print
+
+    total = sum(len(v) for v in report["results"].values())
+    rprint(f"[bold cyan]통합검색: '{report['keyword']}'[/bold cyan] — {total}건")
+    for src, items in report["results"].items():
+        rprint(f"\n[bold]── {src} ({len(items)}) ──[/bold]")
+        for it in items:
+            title = it.get("title", "")[:60]
+            rprint(f"  • {title}")
+            rprint(f"    [dim]{it.get('url','')}[/dim]")
+    if report["skipped"]:
+        rprint("\n[yellow]건너뜀:[/yellow]")
+        for src, why in report["skipped"].items():
+            rprint(f"  - {src}: {why}")
+    if report["errors"]:
+        rprint("\n[red]오류:[/red]")
+        for src, why in report["errors"].items():
+            rprint(f"  - {src}: {why}")
 
 
 def _cmd_doctor(args=None):

@@ -108,7 +108,26 @@ curl -s "https://openapi.naver.com/v1/search/blog.json?query=검색어&display=1
   -H "X-Naver-Client-Secret: $CLIENT_SECRET"
 ```
 
-## 커뮤니티 키워드 검색 (라이브러리)
+## 통합검색 (권장) — 키워드 하나로 모든 채널
+
+대부분의 "OO 검색해줘"는 이거 하나면 됩니다. 검색 가능한 모든 채널
+(네이버·클리앙·뽐뿌·디시·에펨)을 병렬 조회합니다. 사용 불가 출처는
+`skipped`에 사유가 표시되니, 그걸 사용자에게 안내하세요(네이버 키, 에펨 Chrome).
+
+```bash
+korea-reach search "검색어" --limit 5
+korea-reach search "검색어" --source clien --source dcinside   # 특정 출처만
+korea-reach search "검색어" --json                              # 구조화 출력
+```
+```python
+python3 -c "
+from korea_reach.search import search_all
+import json
+print(json.dumps(search_all('검색어', limit_per=5), ensure_ascii=False, indent=2))
+"
+```
+
+## 개별 채널 키워드 검색 (라이브러리)
 
 ```bash
 # 클리앙 통합검색 (서버 렌더링, 안정적)

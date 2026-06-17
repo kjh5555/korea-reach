@@ -70,6 +70,29 @@ class DcinsideChannel(Channel):
         kind = "post" if posts_only else "combine"
         return f"https://search.dcinside.com/{kind}/q/{query}"
 
+    def search(self, query: str, limit: int = 20) -> list[dict]:
+        """디시 게시글 검색 결과를 [{title, url, gallery}]로 반환합니다.
+
+        게시글 검색(post) 페이지를 Jina로 읽고 글 보기 링크를 파싱합니다.
+        """
+        md = read_via_jina(self.search_url(query, posts_only=True))
+        pairs = re.findall(
+            r"\[([^\]]+)\]\((https?://(?:gall|m)\.dcinside\.com/[^)]*(?:view|no=)[^)\s]*)",
+            md,
+        )
+        results, seen = [], set()
+        for title, url in pairs:
+            t = re.sub(r"\*\*|\\", "", title).strip()
+            url = url.split("#")[0]
+            if len(t) < 3 or url in seen:
+                continue
+            seen.add(url)
+            g = re.search(r"[?&]id=([a-zA-Z0-9_]+)", url)
+            results.append({"title": t, "url": url, "gallery": g.group(1) if g else None})
+            if len(results) >= limit:
+                break
+        return results
+
     def read(self, url: str, backend: str = "auto", cdp_url: str = None) -> str:
         """디시 페이지를 읽어 텍스트를 반환합니다.
 
